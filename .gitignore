@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+dist/
+/target/
+/print_panel/
+/tests/test_*.py

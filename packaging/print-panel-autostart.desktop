@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Print Panel
+Comment=Indicador local de impresión 3D
+Exec=print-panel
+Icon=print-panel
+Terminal=false
+NoDisplay=true

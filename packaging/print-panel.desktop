@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Print Panel
+Comment=Monitor local de impresoras 3D
+Exec=print-panel --add
+Icon=print-panel
+Terminal=false
+Categories=Utility;
