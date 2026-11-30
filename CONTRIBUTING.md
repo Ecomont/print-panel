@@ -8,7 +8,7 @@ On Ubuntu 26.04, install the development libraries and Rust 1.95 or newer.
 
 ```sh
 sudo apt update
-sudo apt install libgtk-3-dev libssl-dev libcurl4-openssl-dev libayatana-appindicator3-1 libsecret-1-0 dpkg-dev
+sudo apt install libgtk-3-dev libssl-dev libcurl4-openssl-dev libayatana-appindicator3-1 libsecret-1-0 librsvg2-common dpkg-dev
 cargo test --locked
 cargo run --locked -- --demo
 ```

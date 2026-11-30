@@ -869,6 +869,25 @@ mod tests {
     };
 
     #[test]
+    fn all_connectors_report_the_same_completion_state() {
+        let bambu = from_bambu(&json!({"gcode_state":"FINISH", "mc_percent":100})).unwrap();
+        let moonraker =
+            from_moonraker(&json!({"result":{"status":{"print_stats":{"state":"complete"}}}}))
+                .unwrap();
+        let octoprint = octo_event(&json!({"event":{"type":"PrintDone"}})).unwrap();
+        let prusalink = from_prusa(&json!({"printer":{"state":"FINISHED"}}), &json!({})).unwrap();
+        assert_eq!(
+            [
+                bambu.state,
+                moonraker.state,
+                octoprint.state,
+                prusalink.state
+            ],
+            [State::Done; 4]
+        );
+    }
+
+    #[test]
     fn filament_runout_exposes_its_reason_and_both_raw_codes() {
         let reading = from_bambu(&json!({"gcode_state":"PAUSE", "print_error":0x07008011,
             "hms":[{"attr":0x12002000, "code":0x00020001}]}))

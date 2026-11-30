@@ -25,7 +25,7 @@ Section: utils
 Priority: optional
 Architecture: $architecture
 Maintainer: Print Panel contributors <maintainers@localhost>
-Depends: $dependencies
+Depends: $dependencies, librsvg2-common
 Recommends: gnome-keyring
 Description: Monitor local de impresoras 3D para el escritorio Linux
  Muestra el avance y los avisos de impresión en un AppIndicator.

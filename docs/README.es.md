@@ -8,7 +8,7 @@
 
 ## Instalar y añadir una impresora
 
-1. Descarga el `.deb` de [GitHub Releases](https://github.com/Ecomont/print-panel/releases/latest). En Ubuntu 26.04 x86-64, abre una terminal en la carpeta de descargas y ejecuta `sudo apt install ./print-panel_0.3.1_amd64.deb`. También puedes [compilar el paquete](../CONTRIBUTING.md#run-locally).
+1. Descarga el `.deb` de [GitHub Releases](https://github.com/Ecomont/print-panel/releases/latest). En Ubuntu 26.04 x86-64, abre una terminal en la carpeta de descargas y ejecuta `sudo apt install ./print-panel_0.3.2_amd64.deb`. También puedes [compilar el paquete](../CONTRIBUTING.md#run-locally).
 2. Abre **Print Panel** desde las aplicaciones. El paquete también lo inicia al entrar en tu sesión. El escritorio necesita una bandeja compatible con AppIndicator o StatusNotifierItem.
 3. Pulsa **Añadir impresora…** en el indicador. Selecciona la conexión y el modelo e introduce la dirección local y la credencial correspondiente. Pulsa **Probar conexión** y después **Guardar**. Si OrcaSlicer ya tiene guardada tu Bambu por LAN, puedes usar **Importar desde OrcaSlicer…**.
 

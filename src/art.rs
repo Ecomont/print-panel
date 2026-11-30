@@ -59,7 +59,32 @@ fn ring(value: u8) -> String {
     )
 }
 
-pub fn status_svg(key: &str, state: State, progress: Option<u8>, appearance: Appearance) -> String {
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum IconCanvas {
+    Natural,
+    GnomeTray,
+}
+
+impl IconCanvas {
+    pub fn for_tray(desktop: &str) -> Self {
+        if desktop
+            .split(':')
+            .any(|name| name.eq_ignore_ascii_case("GNOME"))
+        {
+            Self::GnomeTray
+        } else {
+            Self::Natural
+        }
+    }
+}
+
+pub fn status_svg(
+    key: &str,
+    state: State,
+    progress: Option<u8>,
+    appearance: Appearance,
+    canvas: IconCanvas,
+) -> String {
     let model = model(key);
     let title = escape(&model.name);
     let color = accent(state);
@@ -73,7 +98,7 @@ pub fn status_svg(key: &str, state: State, progress: Option<u8>, appearance: App
             silhouette(model, model_color, true)
         );
     }
-    let (view, width, height) = if let Some(value) = progress {
+    let (mut view, mut width, mut height) = if let Some(value) = progress {
         if appearance.show_model {
             artwork.push_str(&format!(
                 r#"<g transform="translate(36 0)">{}</g>"#,
@@ -100,6 +125,13 @@ pub fn status_svg(key: &str, state: State, progress: Option<u8>, appearance: App
         }
         (32, 96, 96)
     };
+    if canvas == IconCanvas::GnomeTray && width == height {
+        // GNOME AppIndicator renders wide files as actor content. A square file instead
+        // switches to gicon, leaving the previous actor content painted underneath.
+        // Keep the compact glyph against the label while staying on the wide-file path.
+        artwork = format!(r#"<g transform="translate(18 0)">{artwork}</g>"#);
+        (view, width, height) = (50, 25, 16);
+    }
     let title = progress.map_or(title.clone(), |p| format!("{title} · {p} %"));
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {view} 32" width="{width}" height="{height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><title>{title}</title>{artwork}</svg>"#
@@ -129,6 +161,15 @@ pub fn export(path: &Path) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gdk_pixbuf::prelude::*;
+
+    fn raster_size(svg: &str) -> (i32, i32) {
+        let loader = gdk_pixbuf::PixbufLoader::with_type("svg").unwrap();
+        loader.write(svg.as_bytes()).unwrap();
+        loader.close().unwrap();
+        let icon = loader.pixbuf().unwrap();
+        (icon.width(), icon.height())
+    }
     #[test]
     fn exports_all_models_and_keeps_progress_separate() {
         let directory = tempfile::tempdir().unwrap();
@@ -137,16 +178,119 @@ mod tests {
             std::fs::read_dir(directory.path()).unwrap().count(),
             CATALOG.order.len()
         );
-        let a1 = status_svg("bambu-a1", State::Printing, Some(15), Appearance::default());
+        let a1 = status_svg(
+            "bambu-a1",
+            State::Printing,
+            Some(15),
+            Appearance::default(),
+            IconCanvas::Natural,
+        );
         assert!(a1.contains("viewBox=\"0 0 68 32\""));
         assert!(a1.contains(">15%</text>"));
         assert!(a1.contains("translate(36 0)"));
         let mut no_model = Appearance::default();
         no_model.show_model = false;
-        assert!(!status_svg("bambu-a1", State::Printing, Some(15), no_model).contains("polygon"));
+        assert!(
+            !status_svg(
+                "bambu-a1",
+                State::Printing,
+                Some(15),
+                no_model,
+                IconCanvas::Natural
+            )
+            .contains("polygon")
+        );
         assert_ne!(
             model_svg("bambu-a1", "#fff"),
             model_svg("bambu-a1-mini", "#fff")
         );
+    }
+
+    #[test]
+    fn gnome_uses_one_rendering_path_when_progress_gives_way_to_completion() {
+        assert_eq!(IconCanvas::for_tray("ubuntu:GNOME"), IconCanvas::GnomeTray);
+        assert_eq!(IconCanvas::for_tray("KDE"), IconCanvas::Natural);
+        let appearance = Appearance::default();
+        let printing = status_svg(
+            "bambu-a1",
+            State::Printing,
+            Some(99),
+            appearance,
+            IconCanvas::GnomeTray,
+        );
+        assert!(printing.contains("width=\"42\" height=\"20\""));
+        assert!(printing.contains(">99%</text>"));
+        for show_model in [true, false] {
+            let appearance = Appearance {
+                show_model,
+                ..appearance
+            };
+            let finished = status_svg(
+                "bambu-a1",
+                State::Done,
+                None,
+                appearance,
+                IconCanvas::GnomeTray,
+            );
+            assert!(finished.contains("width=\"25\" height=\"16\""));
+            assert!(finished.contains("translate(18 0)"));
+            assert!(finished.contains("m22.3 26 2.4 2.4 4-4.5"));
+            assert!(!finished.contains("stroke-dasharray"));
+            assert!(!finished.contains("99%"));
+        }
+        let finished = status_svg(
+            "bambu-a1",
+            State::Done,
+            None,
+            appearance,
+            IconCanvas::Natural,
+        );
+        assert!(finished.contains("width=\"96\" height=\"96\""));
+    }
+
+    #[test]
+    fn all_models_render_a_clean_completion_with_each_progress_preference() {
+        for model in &CATALOG.order {
+            for progress_style in [
+                ProgressStyle::Ring,
+                ProgressStyle::Text,
+                ProgressStyle::Hidden,
+            ] {
+                for show_model in [true, false] {
+                    let appearance = Appearance {
+                        progress_style,
+                        show_model,
+                        ..Appearance::default()
+                    };
+                    let progress = status_svg(
+                        model,
+                        State::Printing,
+                        Some(99),
+                        appearance,
+                        IconCanvas::GnomeTray,
+                    );
+                    let finished = status_svg(
+                        model,
+                        State::Done,
+                        Some(99),
+                        appearance,
+                        IconCanvas::GnomeTray,
+                    );
+                    let progress_size = if progress_style == ProgressStyle::Ring && show_model {
+                        (42, 20)
+                    } else {
+                        (25, 16)
+                    };
+                    assert_eq!(raster_size(&progress), progress_size, "{model}");
+                    assert_eq!(raster_size(&finished), (25, 16), "{model}");
+                    assert_eq!(finished.contains("<polygon"), show_model, "{model}");
+                    assert!(finished.contains("m22.3 26 2.4 2.4 4-4.5"), "{model}");
+                    assert!(
+                        !finished.contains("<text") && !finished.contains("stroke-dasharray"),
+                        "{model}"
+                    );
+                }
+            }
+        }
     }
 }

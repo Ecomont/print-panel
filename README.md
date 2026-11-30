@@ -24,7 +24,7 @@ When a print waits for attention, the bar shows the reported reason or error cod
 1. Download the `.deb` from [GitHub Releases](https://github.com/Ecomont/print-panel/releases/latest). On Ubuntu 26.04 x86-64, open a terminal in the download folder and run the command below. You can also [build the package locally](CONTRIBUTING.md#run-locally).
 
    ```sh
-   sudo apt install ./print-panel_0.3.1_amd64.deb
+   sudo apt install ./print-panel_0.3.2_amd64.deb
    ```
 
 2. Open **Print Panel** from the application launcher. The package also starts it when you sign in. Your desktop needs an AppIndicator or a StatusNotifierItem tray. The interface is currently in Spanish.

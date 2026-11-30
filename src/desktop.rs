@@ -1,5 +1,6 @@
 use crate::{
-    art, camera,
+    art::{self, IconCanvas},
+    camera,
     core::{
         Activity, Appearance, CATALOG, Intervention, Notice, Printer, ProgressStyle, Snapshot,
         State, Store, VerifiedAddress, clean, minutes_text, orca_printers, wait_text,
@@ -61,6 +62,7 @@ struct Panel {
     store: Store,
     icons: tempfile::TempDir,
     indicator: Indicator,
+    icon_canvas: IconCanvas,
     appearance: Appearance,
     printers: Vec<Printer>,
     notices: BTreeMap<String, Notice>,
@@ -164,6 +166,9 @@ impl Panel {
             store,
             icons,
             indicator: Indicator::new(demo)?,
+            icon_canvas: IconCanvas::for_tray(
+                &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
+            ),
             appearance,
             printers,
             notices,
@@ -579,7 +584,7 @@ impl Panel {
             self.appearance,
         );
         if self.visual.as_ref() != Some(&visual) {
-            let svg = art::status_svg(&model, state, progress, self.appearance);
+            let svg = art::status_svg(&model, state, progress, self.appearance, self.icon_canvas);
             let mut hasher = DefaultHasher::new();
             svg.hash(&mut hasher);
             let path = self
@@ -1043,7 +1048,13 @@ fn open_appearance(panel: &Shared) {
             let appearance = read();
             image.set_from_pixbuf(
                 pixbuf(
-                    &art::status_svg(&sample.model, State::Printing, Some(15), appearance),
+                    &art::status_svg(
+                        &sample.model,
+                        State::Printing,
+                        Some(15),
+                        appearance,
+                        IconCanvas::Natural,
+                    ),
                     20,
                 )
                 .as_ref(),
